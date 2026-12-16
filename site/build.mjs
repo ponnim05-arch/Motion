@@ -534,7 +534,7 @@ function previewFrame(d) {
   return `<div class="tpl-preview fam-${fam}" style="${vars}">
   <div class="tpl-chrome"><i></i><i></i><i></i><span class="tpl-url">${esc(d.slug)}.motionanimations.app</span><button class="tpl-act" data-tpl-full aria-label="Open full-screen preview" title="Full-screen preview">⛶</button><button class="tpl-act tpl-x" data-tpl-close aria-label="Close full-screen preview" title="Close">✕</button></div>
   <div class="tpl-stage">
-    <iframe class="tpl-frame" src="preview.html" title="${esc(d.name)} — full sample template" loading="lazy"></iframe>
+    <iframe class="tpl-frame" src="/design/${d.slug}/preview.html" title="${esc(d.name)} — full sample template" loading="lazy"></iframe>
     <div class="tpl-hint" aria-hidden="true"><i></i>Scroll inside · full sample template</div>
   </div>
 </div>`;
