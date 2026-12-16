@@ -525,6 +525,66 @@ function homePage() {
   });
 }
 
+/* Miniature live mockup of the site the prompt builds — shown in the preview section. */
+function previewMock(d) {
+  const fam = familyOf(d.category);
+  const p = palette(d.slug, fam);
+  const brand = esc(d.name);
+  const cat = esc(d.category);
+  const vars = `--p1:${p.bg};--p2:${p.panel};--pi:${p.ink};--pm:${p.muted};--pa:${p.accent};--pb:${p.accent2}`;
+  const chrome = `<div class="tpl-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="tpl-url">${esc(d.slug)}.motionanimations.app</span></div>`;
+  let stage = "";
+  if (fam === "luxury") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Gallery</span><span>Story</span><span>Visit</span><em>Book</em></div>
+      <div class="tpl-copy"><small>${cat}</small><h4>${brand}</h4><p>Scroll to begin the ride</p><button>EXPLORE</button></div>
+      <div class="tpl-rail"><i></i><i></i><i></i><i></i></div>`;
+  } else if (fam === "food") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Menu</span><span>Story</span><em>Order</em></div>
+      <div class="tpl-orb"></div>
+      <div class="tpl-copy center"><small>${cat}</small><h4>${brand}</h4><p>Fresh drops, made daily</p><button class="pill">Taste it →</button></div>
+      <div class="tpl-tags"><i>Oat</i><i>Cocoa</i><i>Honey</i><i>Berry</i></div>`;
+  } else if (fam === "tech") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Product</span><span>Pricing</span><em>Start free</em></div>
+      <div class="tpl-glow"></div>
+      <div class="tpl-copy"><small>${cat}</small><h4>${brand}</h4><p>Ship faster with one timeline</p><div class="tpl-btns"><button>Get started</button><button class="ghost">Docs</button></div></div>
+      <div class="tpl-panel"><i style="height:34%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:76%"></i><i style="height:62%"></i><i style="height:88%"></i></div>`;
+  } else if (fam === "auto") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Models</span><span>Specs</span><em>Drive</em></div>
+      <div class="tpl-spot"></div>
+      <svg class="tpl-car" viewBox="0 0 220 70" aria-hidden="true"><path d="M14 50 Q36 49 46 34 L78 20 Q102 11 134 13 L166 22 Q192 28 206 46 Q208 51 200 51 L20 51 Z" fill="var(--pa)"/><circle cx="62" cy="52" r="11" fill="var(--p2)" stroke="var(--pi)" stroke-width="3"/><circle cx="162" cy="52" r="11" fill="var(--p2)" stroke="var(--pi)" stroke-width="3"/></svg>
+      <div class="tpl-specs"><span><b>3.2s</b>0–100</span><span><b>480kW</b>Power</span><span><b>250</b>km/h</span></div>`;
+  } else if (fam === "studio") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Work</span><span>About</span><em>Contact</em></div>
+      <div class="tpl-copy"><small>${cat} studio</small><h4 class="huge">${brand}</h4></div>
+      <div class="tpl-rows"><i><b>Selected work</b><u></u></i><i><b>Motion reel</b><u></u></i><i><b>Case studies</b><u></u></i></div>
+      <div class="tpl-dot"></div>`;
+  } else if (fam === "shop") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Shop</span><span>Lookbook</span><em>Cart · 1</em></div>
+      <div class="tpl-product"><i></i><span class="tpl-price">FREE</span></div>
+      <div class="tpl-copy side"><small>${cat}</small><h4>${brand}</h4><p>New season drop</p><button class="pill">Add to cart</button></div>
+      <div class="tpl-dots"><i class="on"></i><i></i><i></i></div>`;
+  } else if (fam === "3d") {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Scene</span><span>Tour</span><em>Enter</em></div>
+      <div class="tpl-cube"><i class="top"></i><i class="left"></i><i class="right"></i></div>
+      <div class="tpl-hud"><span>ALT 042 M</span><u></u><u></u><u></u></div>
+      <div class="tpl-copy bottom"><small>${cat}</small><h4>${brand}</h4><p>Scroll to fly the camera</p></div>`;
+  } else {
+    stage = `
+      <div class="tpl-nav"><b>${brand}</b><span>Features</span><span>FAQ</span><em>Start</em></div>
+      <div class="tpl-blob"></div>
+      <div class="tpl-copy center"><small>${cat}</small><h4>${brand}</h4><p>From prompt to production in minutes</p><div class="tpl-btns center"><button>Start free</button><button class="ghost">See how</button></div></div>
+      <div class="tpl-cards"><i></i><i></i><i></i></div>`;
+  }
+  return `<div class="tpl-preview fam-${fam}" style="${vars}" role="img" aria-label="Preview of the ${brand} template">${chrome}<div class="tpl-stage">${stage}</div></div>`;
+}
+
 function designPage(d, related) {
   const prompt = promptFor(d);
   const fam = familyOf(d.category);
@@ -543,7 +603,7 @@ function designPage(d, related) {
 <div class="wrap">
   <nav class="crumbs"><a href="/">All designs</a><span class="sep">/</span><a href="/?cat=${encodeURIComponent(d.category)}">${esc(d.category)}</a><span class="sep">/</span><span>${esc(d.name)}</span></nav>
   <section class="detail-hero">
-    <div class="art">${thumb(d, 960, 600)}</div>
+    <div class="art">${previewMock(d)}</div>
     <div>
       <span class="badge">Free forever</span>
       <h1 style="margin-top:14px">${esc(d.name)}</h1>
