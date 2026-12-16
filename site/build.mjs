@@ -526,63 +526,640 @@ function homePage() {
 }
 
 /* Miniature live mockup of the site the prompt builds — shown in the preview section. */
-function previewMock(d) {
+/* ------------------------------------------------- live preview frame */
+function previewFrame(d) {
   const fam = familyOf(d.category);
   const p = palette(d.slug, fam);
-  const brand = esc(d.name);
-  const cat = esc(d.category);
   const vars = `--p1:${p.bg};--p2:${p.panel};--pi:${p.ink};--pm:${p.muted};--pa:${p.accent};--pb:${p.accent2}`;
-  const chrome = `<div class="tpl-chrome" aria-hidden="true"><i></i><i></i><i></i><span class="tpl-url">${esc(d.slug)}.motionanimations.app</span></div>`;
-  let stage = "";
+  return `<div class="tpl-preview fam-${fam}" style="${vars}">
+  <div class="tpl-chrome"><i></i><i></i><i></i><span class="tpl-url">${esc(d.slug)}.motionanimations.app</span><button class="tpl-act" data-tpl-full aria-label="Open full-screen preview" title="Full-screen preview">⛶</button><button class="tpl-act tpl-x" data-tpl-close aria-label="Close full-screen preview" title="Close">✕</button></div>
+  <div class="tpl-stage">
+    <iframe class="tpl-frame" src="preview.html" title="${esc(d.name)} — full sample template" loading="lazy"></iframe>
+    <div class="tpl-hint" aria-hidden="true"><i></i>Scroll inside · full sample template</div>
+  </div>
+</div>`;
+}
+
+/* --------------------------------------- full sample template (iframe) */
+function sampleTemplate(d) {
+  const fam = familyOf(d.category);
+  const p = palette(d.slug, fam);
+  const [f1, f2] = FAMILIES[fam].fonts[0];
+  const name = esc(d.name);
+  const cat = esc(d.category);
+  const slug = esc(d.slug);
+  const on = p.dark ? "var(--bg)" : "#141420";
+  const fontUrl = `https://fonts.googleapis.com/css2?family=${f1.replace(/ /g, "+")}:wght@400;500;600;700&family=${f2.replace(/ /g, "+")}:wght@300;400;500;600&display=swap`;
+  const baseCss = `
+:root{--bg:${p.bg};--panel:${p.panel};--ink:${p.ink};--muted:${p.muted};--a:${p.accent};--a2:${p.accent2};--on:${on};--line:color-mix(in srgb,var(--ink) 14%,transparent);--display:"${f1}",Georgia,serif;--body:"${f2}",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.02em;line-height:1.06}
+.kicker{font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--a);font-weight:700}
+.sub{color:var(--muted);font-size:clamp(15px,1.5vw,17.5px);max-width:54ch}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--a);color:var(--on);padding:13px 26px;border-radius:999px;font-weight:600;font-size:14px;letter-spacing:.05em;transition:transform .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px color-mix(in srgb,var(--a) 45%,transparent)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{box-shadow:none;border-color:var(--a)}
+section{padding:clamp(54px,9vh,100px) clamp(20px,6vw,72px);position:relative}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.07s}.d2{transition-delay:.14s}.d3{transition-delay:.21s}.d4{transition-delay:.28s}.d5{transition-delay:.35s}
+.nav{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:clamp(14px,3vw,30px);padding:20px clamp(20px,6vw,72px);font-size:13.5px}
+.nav b{font-family:var(--display);font-size:20px;font-weight:700;margin-right:auto;letter-spacing:.01em}
+.nav .lk{color:var(--muted);transition:color .15s}.nav .lk:hover{color:var(--ink)}
+.nav .cta{background:var(--a);color:var(--on);padding:9px 19px;border-radius:999px;font-weight:600;font-size:12.5px;letter-spacing:.07em}
+footer{padding:40px clamp(20px,6vw,72px);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;position:relative;z-index:2}
+footer b{color:var(--ink);font-family:var(--display);font-size:15px}
+@media (max-width:760px){.nav .lk{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}`;
+  const baseJs = `
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add("in");e.target.querySelectorAll("[data-count]").forEach(count);io.unobserve(e.target);})},{threshold:.25});
+document.querySelectorAll(".rv").forEach(function(el){io.observe(el);});
+function count(el){var to=parseFloat(el.dataset.count),div=parseFloat(el.dataset.div||1),dec=div!==1,t0=0;
+requestAnimationFrame(function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/1200),v=(to/div)*(1-Math.pow(1-k,3));
+el.textContent=dec?v.toFixed(1):Math.round(v).toLocaleString();if(k<1)requestAnimationFrame(f);});}`;
+  let nav = "", main = "", extraJs = "", extraCss = "";
+
   if (fam === "luxury") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Gallery</span><span>Story</span><span>Visit</span><em>Book</em></div>
-      <div class="tpl-copy"><small>${cat}</small><h4>${brand}</h4><p>Scroll to begin the ride</p><button>EXPLORE</button></div>
-      <div class="tpl-rail"><i></i><i></i><i></i><i></i></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#rail">Gallery</a><a class="lk" href="#story">Story</a><a class="lk" href="#cta">Visit</a><a class="cta" href="#cta">Book</a></nav>`;
+    main = `
+<section class="hero lx">
+  <div class="lx-sky"></div><div class="lx-sun"></div>
+  <svg class="lx-far" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 300V190l170-95 150 85 190-110 180 105 190-90 200 105 160-75 200 95v90Z" fill="var(--panel)"/></svg>
+  <svg class="lx-near" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true"><path d="M0 240V160l210-80 230 85 250-95 240 90 260-70 250 85v65Z" fill="color-mix(in srgb,var(--bg) 74%,#000)"/></svg>
+  <div class="lx-copy">
+    <p class="kicker rv">Upper Valley · ${cat}</p>
+    <h1 class="rv d1">${name}<em>above the pines.</em></h1>
+    <p class="sub rv d2" style="margin-inline:auto">Scroll to begin the ride — lobby, rooftop and everything between, told as one slow film reel.</p>
+    <div class="rv d3"><a class="btn ghost" href="#rail">EXPLORE THE RESIDENCES</a></div>
+  </div>
+  <div class="lx-cue" aria-hidden="true">↓</div>
+</section>
+<section id="rail">
+  <p class="kicker rv">The gallery</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.6vw,44px);font-weight:400;font-style:italic;margin-top:8px">Rooms with a view</h2>
+  <div class="lx-rail rv d2">
+    <figure class="lx-card"><div class="ph"></div><figcaption>01 — Arrival</figcaption></figure>
+    <figure class="lx-card"><div class="ph p2"></div><figcaption>02 — Lobby</figcaption></figure>
+    <figure class="lx-card"><div class="ph p3"></div><figcaption>03 — Residence</figcaption></figure>
+    <figure class="lx-card"><div class="ph p4"></div><figcaption>04 — Rooftop</figcaption></figure>
+  </div>
+</section>
+<section id="story" class="lx-story">
+  <article class="card rv"><b>01</b><h3>The arrival</h3><p>A canopy of timber and glass, snow pines flanking the drive, one warm line of light at the door.</p></article>
+  <article class="card rv d1"><b>02</b><h3>The ascent</h3><p>The lift climbs past double-height lobby to residence floors while the light outside turns to dusk.</p></article>
+  <article class="card rv d2"><b>03</b><h3>The rooftop</h3><p>An infinity pool at the top of the valley, peaks on every side, the town twinkling below.</p></article>
+</section>
+<section id="cta" class="lx-cta rv">
+  <h2>The valley is waiting.</h2>
+  <a class="btn" href="#">Book a private viewing</a>
+</section>`;
+    extraCss = `
+.hero{min-height:100vh;display:grid;place-items:center;text-align:center;overflow:hidden;padding-top:96px}
+.lx-sky{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--a2) 30%,var(--bg)) 0%,var(--bg) 62%)}
+.lx-sun{position:absolute;left:50%;top:36%;width:min(40vw,340px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,color-mix(in srgb,var(--a) 55%,#fff) 0%,color-mix(in srgb,var(--a) 28%,transparent) 45%,transparent 70%);opacity:.75;animation:sunDrift 14s ease-in-out infinite alternate}
+.lx-far{position:absolute;left:0;bottom:0;width:100%;height:40vh;opacity:.75}
+.lx-near{position:absolute;left:0;bottom:0;width:100%;height:27vh}
+.lx-copy{position:relative;z-index:4;max-width:920px;padding:0 20px}
+.lx-copy h1{font-size:clamp(44px,7vw,92px);font-weight:400;margin-top:14px;position:relative;display:inline-block}
+.lx-copy h1 em{display:block;font-style:italic;color:var(--a);font-size:.62em}
+.lx-copy h1::after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-55%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.32),transparent);animation:sweep 5.5s ease-in-out infinite;pointer-events:none}
+.lx-copy .sub{margin:18px auto 30px}
+.lx-cue{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:4;color:var(--muted);font-size:20px;animation:cueBob 1.9s ease-in-out infinite}
+.lx-rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px 4px 12px}
+.lx-card{flex:0 0 min(400px,78vw);scroll-snap-align:start}
+.lx-card .ph{aspect-ratio:4/3;border-radius:14px;background:linear-gradient(145deg,var(--panel),color-mix(in srgb,var(--a) 26%,var(--panel)));border:1px solid var(--line);position:relative;overflow:hidden}
+.lx-card .ph.p2{background:linear-gradient(145deg,var(--panel),color-mix(in srgb,var(--a2) 26%,var(--panel)))}
+.lx-card .ph.p3{background:linear-gradient(145deg,color-mix(in srgb,var(--a) 18%,var(--panel)),var(--panel))}
+.lx-card .ph.p4{background:linear-gradient(160deg,var(--panel),color-mix(in srgb,var(--a) 40%,var(--bg)))}
+.lx-card .ph::after{content:"";position:absolute;inset:auto -18% -34% -18%;height:62%;background:color-mix(in srgb,var(--bg) 62%,transparent);border-radius:50% 50% 0 0}
+.lx-card figcaption{margin-top:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.lx-story{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.lx-story .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px}
+.lx-story b{font-family:var(--display);font-size:38px;color:var(--a);display:block;font-weight:400}
+.lx-story h3{font-size:19px;margin:8px 0 8px;font-weight:600}
+.lx-story p{color:var(--muted);font-size:14.5px}
+.lx-cta{text-align:center}
+.lx-cta h2{font-size:clamp(30px,4.4vw,54px);font-weight:400;font-style:italic;margin-bottom:26px}
+@media(max-width:760px){.lx-story{grid-template-columns:1fr}}
+@keyframes sweep{0%,12%{left:-55%}58%,100%{left:125%}}
+@keyframes cueBob{50%{transform:translate(-50%,9px)}}
+@keyframes sunDrift{to{transform:translate(-50%,-56%)}}`;
   } else if (fam === "food") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Menu</span><span>Story</span><em>Order</em></div>
-      <div class="tpl-orb"></div>
-      <div class="tpl-copy center"><small>${cat}</small><h4>${brand}</h4><p>Fresh drops, made daily</p><button class="pill">Taste it →</button></div>
-      <div class="tpl-tags"><i>Oat</i><i>Cocoa</i><i>Honey</i><i>Berry</i></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#flav">Flavours</a><a class="lk" href="#facts">Facts</a><a class="lk" href="#cta">Menu</a><a class="cta" href="#cta">Order</a></nav>`;
+    main = `
+<section class="hero fd">
+  <div class="fd-orb" aria-hidden="true"><i></i></div>
+  <span class="fd-drop g1" aria-hidden="true"></span><span class="fd-drop g2" aria-hidden="true"></span><span class="fd-drop g3" aria-hidden="true"></span>
+  <p class="kicker rv">Fresh drops, made daily</p>
+  <h1 class="rv d1 fd-title">${name}</h1>
+  <p class="sub rv d2" style="margin-inline:auto">Six flavours, zero nonsense — baked fresh every morning and gone by noon.</p>
+  <div class="rv d3"><a class="btn" href="#flav">Taste it →</a></div>
+</section>
+<section id="flav">
+  <p class="kicker rv">The stack</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Peel through the flavours</h2>
+  <div class="fd-stack">
+    <article class="fd-card c1 rv"><h3>Cocoa rush</h3><p>70% dark, sea salt finish, sea-salt crackle on top.</p><span>01</span></article>
+    <article class="fd-card c2 rv d1"><h3>Berry bloom</h3><p>Raspberry ripple, yoghurt swirl, freeze-dried shards.</p><span>02</span></article>
+    <article class="fd-card c3 rv d2"><h3>Honey oat</h3><p>Toasted oat crumb, wildflower honey, cold-pressed milk.</p><span>03</span></article>
+  </div>
+</section>
+<div class="fd-marq" aria-hidden="true"><div class="fd-marquee"><span>OAT · COCOA · HONEY · BERRY · SEA SALT · RYE · VANILLA · FIG ·&nbsp;</span><span>OAT · COCOA · HONEY · BERRY · SEA SALT · RYE · VANILLA · FIG ·&nbsp;</span></div></div>
+<section id="facts" class="fd-facts">
+  <div class="fd-fact rv"><b data-count="6">0</b><span>flavours in rotation</span></div>
+  <div class="fd-fact rv d1"><b data-count="240">0</b><span>kcal per scoop</span></div>
+  <div class="fd-fact rv d2"><b data-count="12">0</b><span>g protein, real</span></div>
+</section>
+<section id="cta" class="fd-cta rv">
+  <h2>Box of six — half price today.</h2>
+  <a class="btn" href="#">Order now</a>
+</section>`;
+    extraCss = `
+.hero{min-height:96vh;display:grid;place-items:center;text-align:center;overflow:hidden;padding-top:96px}
+.fd-title{font-size:clamp(52px,9vw,110px);margin-top:12px;animation:fdPop .95s cubic-bezier(.34,1.56,.64,1) .15s both}
+.fd-orb{position:absolute;top:16%;left:50%;transform:translateX(-50%);width:min(30vw,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--a2) 75%,#fff),var(--a) 70%,color-mix(in srgb,var(--a) 70%,#000));box-shadow:0 30px 70px color-mix(in srgb,var(--a) 45%,transparent);animation:fdFloat 5s ease-in-out infinite alternate;z-index:0;opacity:.9}
+.fd-orb i{position:absolute;inset:14% 18% auto 14%;height:26%;border-radius:50%;background:rgba(255,255,255,.45);filter:blur(6px)}
+.fd-drop{position:absolute;border-radius:50%;background:var(--a2);opacity:.75;animation:fdFloat 4.4s ease-in-out infinite alternate}
+.fd-drop.g1{width:16px;height:16px;left:22%;top:34%}
+.fd-drop.g2{width:11px;height:11px;right:24%;top:28%;animation-delay:.7s;background:var(--a)}
+.fd-drop.g3{width:13px;height:13px;right:32%;bottom:26%;animation-delay:1.3s}
+.fd-stack{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:30px}
+.fd-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px 26px;position:relative;transition:transform .3s ease}
+.fd-card.c1{transform:rotate(-1.6deg)}.fd-card.c2{transform:rotate(1.2deg) translateY(14px)}.fd-card.c3{transform:rotate(-.7deg)}
+.fd-card.in.c1{transform:rotate(-1.6deg)}.fd-card.in.c2{transform:rotate(1.2deg) translateY(14px)}.fd-card.in.c3{transform:rotate(-.7deg)}
+.fd-card h3{font-size:23px}
+.fd-card p{color:var(--muted);font-size:14.5px;margin-top:9px}
+.fd-card span{position:absolute;top:18px;right:22px;font-weight:800;color:var(--a);font-size:14px}
+.fd-marq{overflow:hidden;border-block:1px solid var(--line);padding:16px 0;background:var(--panel)}
+.fd-marquee{display:flex;width:max-content;animation:marq 20s linear infinite;font-family:var(--display);font-size:clamp(20px,2.6vw,30px);font-style:italic;color:var(--muted);white-space:nowrap}
+.fd-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center}
+.fd-fact b{display:block;font-family:var(--display);font-size:clamp(44px,6vw,68px);color:var(--a);line-height:1}
+.fd-fact span{color:var(--muted);font-size:13.5px;letter-spacing:.1em;text-transform:uppercase}
+.fd-cta{margin:0 clamp(20px,6vw,72px) 60px;background:linear-gradient(120deg,var(--a),var(--a2));border-radius:26px;text-align:center;color:var(--on)}
+.fd-cta h2{font-size:clamp(26px,3.6vw,42px);margin-bottom:20px}
+.fd-cta .btn{background:var(--on);color:var(--bg)}
+@media(max-width:760px){.fd-stack,.fd-facts{grid-template-columns:1fr}.fd-card.c2{transform:none}}
+@keyframes fdPop{from{opacity:0;transform:scale(.72) translateY(30px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes fdFloat{to{transform:translateY(-16px)}}`;
   } else if (fam === "tech") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Product</span><span>Pricing</span><em>Start free</em></div>
-      <div class="tpl-glow"></div>
-      <div class="tpl-copy"><small>${cat}</small><h4>${brand}</h4><p>Ship faster with one timeline</p><div class="tpl-btns"><button>Get started</button><button class="ghost">Docs</button></div></div>
-      <div class="tpl-panel"><i style="height:34%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:76%"></i><i style="height:62%"></i><i style="height:88%"></i></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#feat">Features</a><a class="lk" href="#price">Pricing</a><a class="lk" href="#cta">Docs</a><a class="cta" href="#cta">Start free</a></nav>`;
+    main = `
+<section class="hero tc">
+  <div class="tc-orb" aria-hidden="true"></div>
+  <p class="kicker rv">${cat}</p>
+  <h1 class="rv d1" style="font-size:clamp(42px,6.6vw,86px)">${name}</h1>
+  <p class="sub rv d2" style="margin-inline:auto">One timeline from prompt to production — plan it, ship it, watch it move.</p>
+  <div class="tc-btns rv d3"><a class="btn" href="#cta">Start free</a><a class="btn ghost" href="#feat">View docs</a></div>
+  <div class="tc-panel d2">
+    <div class="tc-pbar"><i></i><i></i><i></i><span>app.${slug}.io/timeline</span></div>
+    <div class="tc-bars"><i style="height:34%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:76%"></i><i style="height:62%"></i><i style="height:88%"></i></div>
+    <div class="tc-rows"><span></span><span></span><span></span></div>
+  </div>
+</section>
+<div class="tc-logos rv" aria-hidden="true"><span>NORTHWIND</span><span>APEX</span><span>LUMEN</span><span>FOLD</span><span>KITE</span></div>
+<section id="feat">
+  <p class="kicker rv">Feature set</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Everything on one rail</h2>
+  <div class="tc-grid">
+    <article class="rv"><i></i><h3>Timeline scrub</h3><p>Drag through every keyframe of the build in one gesture.</p></article>
+    <article class="rv d1"><i></i><h3>Live previews</h3><p>Each change renders instantly in a real browser frame.</p></article>
+    <article class="rv d2"><i></i><h3>Model handoff</h3><p>Ship the same prompt to Claude, Cursor or Codex.</p></article>
+    <article class="rv d3"><i></i><h3>Version tree</h3><p>Branch, compare and merge design revisions safely.</p></article>
+    <article class="rv d4"><i></i><h3>Team review</h3><p>Comment on frames, resolve threads, keep the pace.</p></article>
+    <article class="rv d5"><i></i><h3>One-click export</h3><p>Pull clean HTML, CSS and motion values any time.</p></article>
+  </div>
+</section>
+<section class="tc-metrics">
+  <div class="rv"><b data-count="40">0</b><span>ms p95 latency</span></div>
+  <div class="rv d1"><b data-count="12000">0</b><span>teams building</span></div>
+  <div class="rv d2"><b data-count="240">0</b><span>integrations</span></div>
+</section>
+<section id="price">
+  <p class="kicker rv">Pricing</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Simple, like the build</h2>
+  <div class="tc-price">
+    <article class="rv"><h3>Starter</h3><p class="amt">$0</p><ul><li>5 timelines</li><li>Live previews</li><li>Community support</li></ul><a class="btn ghost" href="#cta">Start free</a></article>
+    <article class="rv d1 best"><span class="tag">Recommended</span><h3>Pro</h3><p class="amt">$19</p><ul><li>Unlimited timelines</li><li>Version tree</li><li>Priority render</li></ul><a class="btn" href="#cta">Go Pro</a></article>
+    <article class="rv d2"><h3>Team</h3><p class="amt">$49</p><ul><li>Everything in Pro</li><li>Review threads</li><li>SSO & audit log</li></ul><a class="btn ghost" href="#cta">Talk to us</a></article>
+  </div>
+</section>
+<section id="cta" class="tc-cta rv">
+  <h2>Ship your first timeline today.</h2>
+  <a class="btn" href="#">Start free — no card</a>
+</section>`;
+    extraCss = `
+.hero{min-height:100vh;display:grid;place-items:center;text-align:center;overflow:hidden;padding-top:100px}
+.tc-orb{position:absolute;top:-14%;left:50%;transform:translateX(-50%);width:min(70vw,760px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a) 55%,transparent) 0%,color-mix(in srgb,var(--a2) 30%,transparent) 42%,transparent 70%);filter:blur(30px);opacity:.7;animation:tcPulse 7s ease-in-out infinite alternate}
+.tc-btns{display:flex;gap:14px;justify-content:center;margin-top:26px}
+.tc-panel{width:min(880px,90%);margin-top:46px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px 20px;text-align:left;opacity:0;transform:perspective(900px) rotateX(15deg) rotate(-3deg) translateY(44px);transition:opacity .95s cubic-bezier(.22,1,.36,1),transform .95s cubic-bezier(.22,1,.36,1);transition-delay:.2s;box-shadow:0 40px 90px rgba(0,0,0,.45)}
+.tc-panel.in{opacity:1;transform:perspective(900px) rotateX(0) rotate(0) translateY(0)}
+.tc-pbar{display:flex;align-items:center;gap:7px;font-family:var(--body);font-size:11.5px;color:var(--muted);margin-bottom:14px}
+.tc-pbar i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.tc-pbar span{margin-left:10px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:6px;padding:4px 12px;flex:1}
+.tc-bars{display:flex;align-items:flex-end;gap:10px;height:120px}
+.tc-bars i{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--a2),var(--a));opacity:.9}
+.tc-rows{display:grid;gap:7px;margin-top:14px}
+.tc-rows span{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.tc-rows span:nth-child(2){width:72%}.tc-rows span:nth-child(3){width:54%}
+.tc-logos{display:flex;flex-wrap:wrap;gap:clamp(20px,5vw,54px);justify-content:center;padding:26px clamp(20px,6vw,72px);border-block:1px solid var(--line);color:var(--muted);font-size:13px;letter-spacing:.24em;font-weight:600}
+.tc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.tc-grid article{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;transition:border-color .2s,transform .2s}
+.tc-grid article:hover{border-color:var(--a);transform:translateY(-4px)}
+.tc-grid i{display:block;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--a),var(--a2));margin-bottom:14px}
+.tc-grid h3{font-size:17.5px}
+.tc-grid p{color:var(--muted);font-size:14px;margin-top:7px}
+.tc-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center;background:var(--panel);border-block:1px solid var(--line)}
+.tc-metrics b{display:block;font-family:var(--display);font-size:clamp(40px,5.5vw,62px);color:var(--a);line-height:1.05}
+.tc-metrics span{color:var(--muted);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.tc-price{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px;align-items:stretch}
+.tc-price article{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 24px;position:relative;display:flex;flex-direction:column;gap:12px}
+.tc-price .best{border-color:var(--a);box-shadow:0 0 0 0 color-mix(in srgb,var(--a) 50%,transparent);animation:bestPulse 2.2s ease-out infinite}
+.tc-price .tag{position:absolute;top:-11px;left:24px;background:var(--a);color:var(--on);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:999px}
+.tc-price h3{font-size:18px}
+.tc-price .amt{font-family:var(--display);font-size:44px;font-weight:600;letter-spacing:-.03em}
+.tc-price ul{list-style:none;display:grid;gap:8px;color:var(--muted);font-size:14px;flex:1}
+.tc-price li::before{content:"✓ ";color:var(--a);font-weight:700}
+.tc-cta{text-align:center;background:linear-gradient(120deg,color-mix(in srgb,var(--a) 24%,transparent),color-mix(in srgb,var(--a2) 24%,transparent))}
+.tc-cta h2{font-size:clamp(28px,4vw,46px);margin-bottom:22px}
+@media(max-width:860px){.tc-grid,.tc-price,.tc-metrics{grid-template-columns:1fr}}
+@keyframes tcPulse{to{transform:translateX(-50%) scale(1.08);opacity:.55}}
+@keyframes bestPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a) 45%,transparent)}70%{box-shadow:0 0 0 16px transparent}100%{box-shadow:0 0 0 0 transparent}}`;
   } else if (fam === "auto") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Models</span><span>Specs</span><em>Drive</em></div>
-      <div class="tpl-spot"></div>
-      <svg class="tpl-car" viewBox="0 0 220 70" aria-hidden="true"><path d="M14 50 Q36 49 46 34 L78 20 Q102 11 134 13 L166 22 Q192 28 206 46 Q208 51 200 51 L20 51 Z" fill="var(--pa)"/><circle cx="62" cy="52" r="11" fill="var(--p2)" stroke="var(--pi)" stroke-width="3"/><circle cx="162" cy="52" r="11" fill="var(--p2)" stroke="var(--pi)" stroke-width="3"/></svg>
-      <div class="tpl-specs"><span><b>3.2s</b>0–100</span><span><b>480kW</b>Power</span><span><b>250</b>km/h</span></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#specs">Specs</a><a class="lk" href="#cfg">Configure</a><a class="lk" href="#cta">Models</a><a class="cta" href="#cta">Drive</a></nav>`;
+    main = `
+<section class="hero au">
+  <div class="au-spot" aria-hidden="true"></div>
+  <p class="kicker rv">${cat}</p>
+  <h1 class="rv d1" style="font-size:clamp(44px,7.4vw,96px);font-stretch:condensed">${name}</h1>
+  <svg class="au-car rv d2" viewBox="0 0 640 220" aria-hidden="true">
+    <path d="M40 158 Q110 154 138 110 L232 64 Q306 36 402 42 L498 70 Q576 88 612 146 Q618 158 600 158 Z" fill="var(--car,#a2f)"/>
+    <path d="M150 106 L240 66 Q308 44 396 50 L470 74 L420 104 L210 116 Z" fill="color-mix(in srgb,var(--car,#a2f) 55%,#000)" opacity=".55"/>
+    <circle cx="186" cy="160" r="34" fill="var(--panel)" stroke="var(--ink)" stroke-width="8"/>
+    <circle cx="488" cy="160" r="34" fill="var(--panel)" stroke="var(--ink)" stroke-width="8"/>
+  </svg>
+  <div class="au-specs rv d3">
+    <div><b data-count="31" data-div="10">0</b><span>s 0–100</span></div>
+    <div><b data-count="480">0</b><span>kW dual motor</span></div>
+    <div><b data-count="250">0</b><span>km/h limited</span></div>
+  </div>
+</section>
+<section id="specs" class="au-cards">
+  <article class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><h3>Powertrain</h3><p>Twin permanent-magnet motors, 800-volt architecture, 12-minute charge curve.</p></article>
+  <article class="rv d1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 12l5-3"/></svg><h3>Interior</h3><p>Stone-washed wool seats, open-pore ash, a single panoramic glass roof.</p></article>
+  <article class="rv d2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h18v8H3z"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg><h3>Dimensions</h3><p>4.92 m long, 0.24 drag coefficient, 520 litres of silent luggage space.</p></article>
+</section>
+<section id="cfg">
+  <p class="kicker rv">Configure</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Pick a finish</h2>
+  <div class="au-swatches rv d2" role="group" aria-label="Colour options">
+    <button class="on" data-car="#8ab4ff" style="--sw:#8ab4ff" aria-label="Glacier blue"></button>
+    <button data-car="#ff6a4d" style="--sw:#ff6a4d" aria-label="Signal orange"></button>
+    <button data-car="#e8e7ee" style="--sw:#e8e7ee" aria-label="Snow white"></button>
+    <button data-car="#3ddc97" style="--sw:#3ddc97" aria-label="Rally green"></button>
+  </div>
+  <p class="au-note rv d3" id="carnote">Glacier blue — matte</p>
+</section>
+<section id="cta" class="au-cta rv">
+  <h2>The road is calling.</h2>
+  <a class="btn" href="#">Book a test drive</a>
+</section>`;
+    extraJs = `
+document.querySelectorAll("[data-car]").forEach(function(b){b.addEventListener("click",function(){
+document.documentElement.style.setProperty("--car",b.dataset.car);
+document.querySelectorAll("[data-car]").forEach(function(x){x.classList.remove("on");});
+b.classList.add("on");
+var n=document.getElementById("carnote");if(n)n.textContent=b.getAttribute("aria-label")+" — matte";});});`;
+    extraCss = `
+.hero{min-height:100vh;display:grid;place-items:center;text-align:center;overflow:hidden;padding-top:100px}
+.au-spot{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);width:min(90vw,900px);height:56%;background:radial-gradient(50% 50% at 50% 50%,color-mix(in srgb,var(--ink) 26%,transparent),transparent 72%);animation:auSweep 6s ease-in-out infinite alternate}
+.au-car{width:min(720px,88vw);margin-top:26px;filter:drop-shadow(0 40px 44px rgba(0,0,0,.55))}
+.au-specs{display:flex;gap:clamp(24px,7vw,80px);justify-content:center;margin-top:34px;border-top:1px solid var(--line);padding-top:20px;width:min(760px,90%);margin-inline:auto}
+.au-specs b{display:block;font-family:var(--display);font-size:clamp(30px,4vw,46px);letter-spacing:-.03em}
+.au-specs span{color:var(--muted);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase}
+.au-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.au-cards article{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px}
+.au-cards svg{width:30px;height:30px;color:var(--a);margin-bottom:14px}
+.au-cards h3{font-size:17.5px}
+.au-cards p{color:var(--muted);font-size:14px;margin-top:8px}
+.au-swatches{display:flex;gap:16px;margin-top:28px}
+.au-swatches button{width:52px;height:52px;border-radius:50%;background:var(--sw);border:3px solid transparent;box-shadow:0 0 0 1px var(--line);transition:transform .18s,border-color .18s}
+.au-swatches button:hover{transform:scale(1.08)}
+.au-swatches button.on{border-color:var(--ink);transform:scale(1.08)}
+.au-note{margin-top:16px;color:var(--muted);font-size:14px;letter-spacing:.06em}
+.au-cta{text-align:center}
+.au-cta h2{font-size:clamp(30px,4.6vw,56px);text-transform:uppercase;letter-spacing:-.01em;margin-bottom:22px}
+@media(max-width:860px){.au-cards{grid-template-columns:1fr}}
+@keyframes auSweep{from{transform:translate(-58%,-50%)}to{transform:translate(-42%,-50%)}}`;
   } else if (fam === "studio") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Work</span><span>About</span><em>Contact</em></div>
-      <div class="tpl-copy"><small>${cat} studio</small><h4 class="huge">${brand}</h4></div>
-      <div class="tpl-rows"><i><b>Selected work</b><u></u></i><i><b>Motion reel</b><u></u></i><i><b>Case studies</b><u></u></i></div>
-      <div class="tpl-dot"></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#work">Work</a><a class="lk" href="#about">About</a><a class="lk" href="#mail">Journal</a><a class="cta" href="#mail">Contact</a></nav>`;
+    main = `
+<section class="hero st">
+  <div class="st-line a rv">${name}</div>
+  <div class="st-line b rv d1">selected work ’26</div>
+  <div class="st-marq rv d2" aria-hidden="true"><div class="st-track"><span>MOTION · IDENTITY · WEB · TYPE · DIRECTION ·&nbsp;</span><span>MOTION · IDENTITY · WEB · TYPE · DIRECTION ·&nbsp;</span></div></div>
+</section>
+<section id="work">
+  <p class="kicker rv">Index</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Recent projects</h2>
+  <div class="st-rows" id="strows">
+    <a class="st-row rv" href="#"><span>01</span><b>Northwind — launch film</b><em>${cat}</em></a>
+    <a class="st-row rv d1" href="#"><span>02</span><b>Kite — identity system</b><em>Branding</em></a>
+    <a class="st-row rv d2" href="#"><span>03</span><b>Lumen — product site</b><em>Web</em></a>
+    <a class="st-row rv d3" href="#"><span>04</span><b>Fold — type specimen</b><em>Editorial</em></a>
+    <div class="st-prev" id="stprev" aria-hidden="true"></div>
+  </div>
+</section>
+<section id="about" class="st-about rv">
+  <h2>Small studio, loud ideas.</h2>
+  <p class="sub">We design motion-first identities and sites for teams who would rather show than tell. Four people, one room, a lot of prototypes.</p>
+</section>
+<section id="mail" class="st-mail rv">
+  <a class="st-email" href="mailto:hello@${slug}.motionanimations.app">hello@${slug}.motionanimations.app</a>
+</section>`;
+    extraJs = `
+var rows=document.getElementById("strows"),pv=document.getElementById("stprev");
+if(rows&&pv){rows.addEventListener("mousemove",function(e){var r=rows.getBoundingClientRect();
+pv.style.transform="translate("+(e.clientX-r.left-130)+"px,"+(e.clientY-r.top-90)+"px)";});
+rows.addEventListener("mouseenter",function(){pv.classList.add("show");});
+rows.addEventListener("mouseleave",function(){pv.classList.remove("show");});}`;
+    extraCss = `
+.hero{min-height:94vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;padding-top:90px;gap:6px}
+.st-line{font-family:var(--display);font-weight:800;letter-spacing:-.05em;line-height:.95}
+.st .st-line.a{font-size:clamp(58px,13vw,168px);transform:translateX(-90px)}
+.st .st-line.a.in{transform:none}
+.st .st-line.b{font-size:clamp(24px,4.6vw,58px);font-style:italic;font-weight:400;color:var(--muted);transform:translateX(90px)}
+.st .st-line.b.in{transform:none}
+.st-marq{width:100%;overflow:hidden;margin-top:34px;border-block:1px solid var(--line);padding:14px 0}
+.st-track{display:flex;width:max-content;animation:marq 22s linear infinite;font-size:13px;letter-spacing:.3em;color:var(--muted);white-space:nowrap}
+.st-rows{position:relative;margin-top:26px}
+.st-row{display:flex;align-items:baseline;gap:clamp(14px,3vw,34px);padding:24px clamp(6px,1.5vw,18px);border-top:1px solid var(--line);transition:background .2s,padding-left .25s}
+.st-row:last-of-type{border-bottom:1px solid var(--line)}
+.st-row span{font-size:12.5px;color:var(--muted);letter-spacing:.14em}
+.st-row b{font-family:var(--display);font-size:clamp(20px,3vw,34px);font-weight:600;letter-spacing:-.02em;flex:1}
+.st-row em{font-style:normal;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.st-row:hover{background:var(--panel);padding-left:26px}
+.st-row:hover b{color:var(--a)}
+.st-prev{position:absolute;top:0;left:0;width:260px;aspect-ratio:4/3;border-radius:14px;background:linear-gradient(145deg,var(--a),var(--a2));opacity:0;pointer-events:none;transition:opacity .3s;z-index:5;box-shadow:0 30px 60px rgba(0,0,0,.4)}
+.st-prev.show{opacity:.95}
+.st-about{display:grid;gap:16px}
+.st-about h2{font-size:clamp(28px,4vw,48px)}
+.st-mail{text-align:center;padding-block:clamp(60px,10vh,110px)}
+.st-email{font-family:var(--display);font-size:clamp(24px,5vw,64px);font-weight:700;letter-spacing:-.03em;background:linear-gradient(90deg,var(--ink) 49.9%,var(--a) 50%);background-size:200% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;transition:background-position .55s ease}
+.st-email:hover{background-position:0 0}
+@media(max-width:760px){.st-prev{display:none}}`;
   } else if (fam === "shop") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Shop</span><span>Lookbook</span><em>Cart · 1</em></div>
-      <div class="tpl-product"><i></i><span class="tpl-price">FREE</span></div>
-      <div class="tpl-copy side"><small>${cat}</small><h4>${brand}</h4><p>New season drop</p><button class="pill">Add to cart</button></div>
-      <div class="tpl-dots"><i class="on"></i><i></i><i></i></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#var">Shop</a><a class="lk" href="#look">Lookbook</a><a class="lk" href="#bundle">Journal</a><a class="cta" href="#look">Cart · 1</a></nav>`;
+    main = `
+<section class="hero sh">
+  <div class="sh-copy">
+    <p class="kicker rv">${cat}</p>
+    <h1 class="rv d1" style="font-size:clamp(42px,6.4vw,84px)">${name}</h1>
+    <p class="sub rv d2">New season drop — limited run, free forever while launch week lasts.</p>
+    <div class="sh-price rv d3"><b>$0.00</b><s>$49</s><span>launch week</span></div>
+    <div class="rv d4"><a class="btn" href="#look">Add to cart</a></div>
+  </div>
+  <div class="sh-stage rv d2">
+    <div class="sh-product"><i></i><b>${name}</b></div>
+    <span class="sh-tag">FREE</span>
+  </div>
+</section>
+<section id="var">
+  <p class="kicker rv">Variants</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Pick your colourway</h2>
+  <div class="sh-var rv d2">
+    <article><i style="--sw:#d8b98a"></i><h3>Dune</h3><p>$0.00</p></article>
+    <article><i style="--sw:#2b2b33"></i><h3>Ink</h3><p>$0.00</p></article>
+    <article><i style="--sw:#8fae8b"></i><h3>Moss</h3><p>$0.00</p></article>
+  </div>
+</section>
+<section id="look">
+  <p class="kicker rv">Lookbook</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Six ways to wear it</h2>
+  <div class="sh-grid">
+    <div class="sh-tile" style="transition-delay:0s"><span>City</span></div>
+    <div class="sh-tile" style="transition-delay:.07s"><span>Weekend</span></div>
+    <div class="sh-tile" style="transition-delay:.14s"><span>Studio</span></div>
+    <div class="sh-tile" style="transition-delay:.21s"><span>Transit</span></div>
+    <div class="sh-tile" style="transition-delay:.28s"><span>Trail</span></div>
+    <div class="sh-tile" style="transition-delay:.35s"><span>Night</span></div>
+  </div>
+</section>
+<section id="bundle" class="sh-bundle rv">
+  <div><h2>Build your bundle</h2><p class="sub">Add three pieces and the fourth is on us — progress updates live.</p></div>
+  <div class="sh-prog"><i></i><span>3 of 4 items</span></div>
+</section>
+<div class="sh-bar" id="shbar"><span><b>${name}</b> — FREE · launch week</span><a class="btn" href="#look">Add to cart</a></div>`;
+    extraJs = `
+var bar=document.getElementById("shbar");
+window.addEventListener("scroll",function(){if(bar)bar.classList.toggle("up",window.scrollY>360);},{passive:true});`;
+    extraCss = `
+.hero{min-height:94vh;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:clamp(24px,5vw,64px);padding-top:110px}
+.sh-copy .sub{margin-top:16px}
+.sh-price{display:flex;align-items:baseline;gap:12px;margin:22px 0 26px}
+.sh-price b{font-family:var(--display);font-size:40px;letter-spacing:-.03em}
+.sh-price s{color:var(--muted);font-size:18px}
+.sh-price span{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--a);font-weight:700}
+.sh-stage{position:relative;display:grid;place-items:center;min-height:340px}
+.sh-product{width:min(320px,64vw);aspect-ratio:4/5;border-radius:28px;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 34%,var(--panel)),var(--panel));border:1px solid var(--line);display:grid;place-items:center;position:relative;box-shadow:0 40px 80px color-mix(in srgb,var(--ink) 18%,transparent);animation:shFloat 5s ease-in-out infinite alternate}
+.sh-product i{width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 30%,color-mix(in srgb,var(--a2) 70%,#fff),var(--a));box-shadow:0 18px 40px color-mix(in srgb,var(--a) 50%,transparent)}
+.sh-product b{position:absolute;bottom:18px;font-family:var(--display);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.75}
+.sh-tag{position:absolute;top:6%;right:12%;background:var(--a);color:var(--on);font-weight:800;font-size:14px;letter-spacing:.1em;padding:9px 16px;border-radius:999px;transform-origin:50% -26px;animation:shSwing 3.4s ease-in-out infinite alternate;box-shadow:0 10px 24px color-mix(in srgb,var(--a) 45%,transparent)}
+.sh-tag::before{content:"";position:absolute;left:50%;top:-24px;width:1.5px;height:24px;background:var(--ink);opacity:.4}
+.sh-var{display:flex;gap:18px;margin-top:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.sh-var article{flex:0 0 min(240px,72vw);scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.sh-var i{display:block;width:46px;height:46px;border-radius:50%;background:var(--sw);box-shadow:inset 0 -6px 14px rgba(0,0,0,.18);margin-bottom:14px}
+.sh-var h3{font-size:19px}
+.sh-var p{color:var(--muted);font-size:14px;margin-top:4px}
+.sh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+.sh-tile{aspect-ratio:4/5;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 22%,var(--panel)),var(--panel));border:1px solid var(--line);display:flex;align-items:flex-end;padding:16px;clip-path:inset(100% 0 0 0);transition:clip-path .85s cubic-bezier(.22,1,.36,1),transform .3s}
+.sh-tile.in{clip-path:inset(0 0 0 0)}
+.sh-tile:hover{transform:translateY(-5px)}
+.sh-tile span{font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--bg) 70%,transparent);padding:6px 12px;border-radius:999px}
+.sh-tile:nth-child(2n){background:linear-gradient(160deg,color-mix(in srgb,var(--a2) 26%,var(--panel)),var(--panel))}
+.sh-bundle{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:24px;margin:0 clamp(20px,6vw,72px);padding:clamp(26px,4vw,44px)}
+.sh-bundle h2{font-size:clamp(24px,3vw,36px)}
+.sh-bundle .sub{margin-top:10px}
+.sh-prog{display:grid;gap:10px}
+.sh-prog i{display:block;height:14px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);position:relative;overflow:hidden}
+.sh-prog i::after{content:"";position:absolute;inset:0;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--a),var(--a2));transition:width 1.4s cubic-bezier(.22,1,.36,1) .2s}
+.sh-bundle.in .sh-prog i::after{width:74%}
+.sh-prog span{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sh-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--panel);border-top:1px solid var(--line);padding:12px clamp(20px,6vw,72px);transform:translateY(115%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.sh-bar.up{transform:none}
+.sh-bar span{font-size:14px;color:var(--muted)}
+.sh-bar b{color:var(--ink)}
+@media(max-width:860px){.hero{grid-template-columns:1fr;text-align:center}.sh-copy .sub{margin-inline:auto}.sh-price{justify-content:center}.sh-grid{grid-template-columns:repeat(2,1fr)}.sh-bundle{grid-template-columns:1fr}}`;
   } else if (fam === "3d") {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Scene</span><span>Tour</span><em>Enter</em></div>
-      <div class="tpl-cube"><i class="top"></i><i class="left"></i><i class="right"></i></div>
-      <div class="tpl-hud"><span>ALT 042 M</span><u></u><u></u><u></u></div>
-      <div class="tpl-copy bottom"><small>${cat}</small><h4>${brand}</h4><p>Scroll to fly the camera</p></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#s1">Scene</a><a class="lk" href="#s2">Stations</a><a class="lk" href="#s3">Apex</a><a class="cta" href="#s3">Enter</a></nav>`;
+    main = `
+<div class="td-scene" id="tdscene" aria-hidden="true">
+  <div class="td-glow"></div>
+  <div class="td-orbit"></div>
+  <div class="td-cube" id="tdcube"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i></div>
+</div>
+<div class="td-hud" aria-hidden="true"><span>ALT <b id="tdalt">000</b> M</span><span id="tdstn">STATION 01 / 03</span></div>
+<main>
+  <section class="td-step" id="s1" data-st="1">
+    <p class="kicker">Station 01 — ground</p>
+    <h1 style="font-size:clamp(42px,7vw,88px)">${name}</h1>
+    <p class="sub" style="margin-inline:auto">Scroll to fly the camera up the spline — the whole scene is one scroll-driven stage.</p>
+  </section>
+  <section class="td-step" id="s2" data-st="2">
+    <p class="kicker">Station 02 — orbit</p>
+    <h2 style="font-size:clamp(32px,5vw,62px)">The cursor nudges everything</h2>
+    <p class="sub" style="margin-inline:auto">Move the pointer — the camera parallaxes a few degrees while the object keeps idling.</p>
+  </section>
+  <section class="td-step" id="s3" data-st="3">
+    <p class="kicker">Station 03 — apex</p>
+    <h2 style="font-size:clamp(32px,5vw,62px)">You made it to the top.</h2>
+    <p class="sub" style="margin-inline:auto">The object faces camera, the headline lands, the glow pulses once underneath.</p>
+    <div style="margin-top:10px"><a class="btn" href="#s1">Enter the scene</a></div>
+  </section>
+</main>`;
+    extraJs = `
+var cube=document.getElementById("tdcube"),alt=document.getElementById("tdalt"),stn=document.getElementById("tdstn"),scene=document.getElementById("tdscene");
+var mx=0,my=0;
+function tdFrame(){var h=document.documentElement.scrollHeight-window.innerHeight;
+var pr=h>0?Math.min(1,Math.max(0,window.scrollY/h)):0;
+if(cube)cube.style.transform="rotateX("+(-14+pr*30+my*8)+"deg) rotateY("+(pr*660+mx*12)+"deg)";
+if(alt)alt.textContent=String(Math.round(pr*1042)).padStart(3,"0");
+var st=Math.min(3,Math.floor(pr*3)+1);
+if(stn)stn.textContent="STATION 0"+st+" / 03";
+document.querySelectorAll(".td-step").forEach(function(s){s.classList.toggle("on",+s.dataset.st===st);});}
+window.addEventListener("scroll",tdFrame,{passive:true});
+window.addEventListener("mousemove",function(e){mx=e.clientX/window.innerWidth-.5;my=e.clientY/window.innerHeight-.5;tdFrame();},{passive:true});
+tdFrame();`;
+    extraCss = `
+.td-scene{position:fixed;inset:0;z-index:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 112%,color-mix(in srgb,var(--a) 34%,transparent) 0%,transparent 58%),var(--bg);overflow:hidden}
+.td-glow{position:absolute;width:60vw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a2) 34%,transparent),transparent 65%);filter:blur(40px);opacity:.7}
+.td-orbit{position:absolute;width:min(58vw,520px);aspect-ratio:1;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--a) 45%,transparent);animation:tdSpin 26s linear infinite}
+.td-cube{--cs:clamp(110px,20vw,210px);width:var(--cs);height:var(--cs);position:relative;transform-style:preserve-3d;transform:rotateX(-14deg) rotateY(0deg)}
+.td-cube i{position:absolute;inset:0;border:1.5px solid color-mix(in srgb,var(--a) 85%,#fff);background:color-mix(in srgb,var(--a) 16%,transparent);border-radius:12px;backface-visibility:visible}
+.td-cube .f1{transform:translateZ(calc(var(--cs)/2))}
+.td-cube .f2{transform:rotateY(90deg) translateZ(calc(var(--cs)/2))}
+.td-cube .f3{transform:rotateY(180deg) translateZ(calc(var(--cs)/2))}
+.td-cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--cs)/2))}
+.td-cube .f5{transform:rotateX(90deg) translateZ(calc(var(--cs)/2));background:color-mix(in srgb,var(--a2) 30%,transparent)}
+.td-hud{position:fixed;top:18px;left:0;right:0;z-index:6;display:flex;justify-content:space-between;padding:0 clamp(20px,6vw,72px);font-size:12px;letter-spacing:.22em;color:var(--a);font-weight:600}
+.td-hud b{color:var(--ink)}
+main{position:relative;z-index:2}
+.td-step{min-height:92vh;display:grid;place-content:center;text-align:center;gap:14px;padding:0 24px;transition:opacity .4s}
+.td-step:not(.on){opacity:.45}
+.td-step h1,.td-step h2{text-shadow:0 10px 44px color-mix(in srgb,var(--bg) 80%,transparent)}
+footer{position:relative;z-index:2}
+@keyframes tdSpin{to{transform:rotate(360deg)}}`;
   } else {
-    stage = `
-      <div class="tpl-nav"><b>${brand}</b><span>Features</span><span>FAQ</span><em>Start</em></div>
-      <div class="tpl-blob"></div>
-      <div class="tpl-copy center"><small>${cat}</small><h4>${brand}</h4><p>From prompt to production in minutes</p><div class="tpl-btns center"><button>Start free</button><button class="ghost">See how</button></div></div>
-      <div class="tpl-cards"><i></i><i></i><i></i></div>`;
+    nav = `<nav class="nav"><b>${name}</b><a class="lk" href="#feat">Features</a><a class="lk" href="#stories">Stories</a><a class="lk" href="#faq">FAQ</a><a class="cta" href="#cta">Start free</a></nav>`;
+    const words = `${name} that moves`.split(" ").map((w, i) => `<span class="w" style="animation-delay:${(0.08 * i + 0.1).toFixed(2)}s">${esc(w)}</span>`).join("");
+    main = `
+<section class="hero ld">
+  <div class="ld-blob b1" aria-hidden="true"></div><div class="ld-blob b2" aria-hidden="true"></div>
+  <p class="kicker rv">${cat}</p>
+  <h1 class="ld-title">${words}</h1>
+  <p class="sub rv d2" style="margin-inline:auto">From prompt to production in minutes — every section, every easing, already decided.</p>
+  <div class="tc-btns rv d3"><a class="btn" href="#cta">Start free</a><a class="btn ghost" href="#faq">See how</a></div>
+</section>
+<section id="feat">
+  <p class="kicker rv">Features</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Built to ship itself</h2>
+  <div class="ld-grid">
+    <article class="rv"><i></i><h3>Word-perfect hero</h3><p>Headlines rise in sequence, one word at a time, on every load.</p></article>
+    <article class="rv d1"><i></i><h3>Staggered cards</h3><p>Features arrive 70 ms apart so the eye always knows where to go.</p></article>
+    <article class="rv d2"><i></i><h3>Count-up stats</h3><p>Numbers ease to their value the moment the band enters view.</p></article>
+    <article class="rv d3"><i></i><h3>Drifting colour</h3><p>A soft blob of gradient circles the hero on a sixteen-second loop.</p></article>
+    <article class="rv d4"><i></i><h3>Living quotes</h3><p>The testimonial strip slides through three stories on its own.</p></article>
+    <article class="rv d5"><i></i><h3>Smooth FAQ</h3><p>Answers open with a grid-rows transition, never a jump cut.</p></article>
+  </div>
+</section>
+<section id="stories" class="ld-quotes">
+  <div class="ld-track">
+    <blockquote class="rv"><p>“We shipped the whole landing page in one afternoon.”</p><cite>Maya — Northwind</cite></blockquote>
+    <blockquote class="rv d1"><p>“The motion values were right the first time. Never happens.”</p><cite>Jonas — Kite</cite></blockquote>
+    <blockquote class="rv d2"><p>“Our conversion went up thirty percent. Same copy.”</p><cite>Priya — Lumen</cite></blockquote>
+  </div>
+</section>
+<section class="ld-stats">
+  <div class="rv"><b data-count="30">0</b><span>% avg. conversion lift</span></div>
+  <div class="rv d1"><b data-count="12">0</b><span>min to first deploy</span></div>
+  <div class="rv d2"><b data-count="9800">0</b><span>pages shipped</span></div>
+</section>
+<section id="faq">
+  <p class="kicker rv">FAQ</p>
+  <h2 class="rv d1" style="font-size:clamp(28px,3.8vw,46px);margin-top:8px">Good questions</h2>
+  <div class="ld-faq rv d2">
+    <details open><summary>Is this template really free?</summary><p>Yes — copy the prompt, paste it into any model, own the result. No account, no card.</p></details>
+    <details><summary>Which models does it work with?</summary><p>Anything that writes HTML: Claude, Gemini, Cursor, Codex, Manus and the rest.</p></details>
+    <details><summary>Can I change the colours?</summary><p>Every colour lives in one token block — swap six values and the whole page follows.</p></details>
+    <details><summary>Does it work offline?</summary><p>The final build is one self-contained file. Only the fonts come from the network.</p></details>
+  </div>
+</section>
+<section id="cta" class="ld-cta rv">
+  <h2>Your next site is one prompt away.</h2>
+  <a class="btn" href="#">Start free — no card</a>
+</section>`;
+    extraCss = `
+.hero{min-height:100vh;display:grid;place-items:center;text-align:center;overflow:hidden;padding-top:100px}
+.ld-blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
+.ld-blob.b1{width:min(52vw,520px);aspect-ratio:1;background:var(--a);top:-12%;left:-8%;animation:blobA 16s ease-in-out infinite alternate}
+.ld-blob.b2{width:min(46vw,460px);aspect-ratio:1;background:var(--a2);bottom:-14%;right:-6%;animation:blobB 18s ease-in-out infinite alternate}
+.ld-title{font-size:clamp(42px,7vw,92px);max-width:16ch;margin-top:14px;position:relative;z-index:2}
+.ld-title .w{display:inline-block;opacity:0;transform:translateY(46px);animation:wordUp .85s cubic-bezier(.22,1,.36,1) both}
+.tc-btns{display:flex;gap:14px;justify-content:center;margin-top:26px;position:relative;z-index:2}
+.ld-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.ld-grid article{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;transition:border-color .2s,transform .2s}
+.ld-grid article:hover{border-color:var(--a);transform:translateY(-4px)}
+.ld-grid i{display:block;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--a),var(--a2));margin-bottom:14px}
+.ld-grid h3{font-size:17.5px}
+.ld-grid p{color:var(--muted);font-size:14px;margin-top:7px}
+.ld-quotes{overflow:hidden;background:var(--panel);border-block:1px solid var(--line)}
+.ld-track{display:flex;gap:18px;width:max-content;animation:marq 30s linear infinite}
+.ld-track blockquote{width:min(370px,80vw);background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:24px;flex:none}
+.ld-track p{font-family:var(--display);font-size:18px;font-style:italic;line-height:1.45}
+.ld-track cite{display:block;margin-top:14px;font-style:normal;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ld-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center}
+.ld-stats b{display:block;font-family:var(--display);font-size:clamp(40px,5.5vw,62px);color:var(--a);line-height:1.05}
+.ld-stats span{color:var(--muted);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.ld-faq{margin-top:26px;display:grid}
+.ld-faq details{border-top:1px solid var(--line);padding:18px 4px}
+.ld-faq details:last-child{border-bottom:1px solid var(--line)}
+.ld-faq summary{cursor:pointer;font-weight:600;font-size:16.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.ld-faq summary::-webkit-details-marker{display:none}
+.ld-faq summary::after{content:"+";color:var(--a);font-size:22px;transition:transform .25s;flex:none}
+.ld-faq details[open] summary::after{transform:rotate(45deg)}
+.ld-faq p{color:var(--muted);font-size:14.5px;margin-top:10px;max-width:70ch}
+.ld-cta{text-align:center;background:linear-gradient(120deg,color-mix(in srgb,var(--a) 26%,transparent),color-mix(in srgb,var(--a2) 26%,transparent))}
+.ld-cta h2{font-size:clamp(28px,4vw,46px);margin-bottom:22px}
+@media(max-width:860px){.ld-grid,.ld-stats{grid-template-columns:1fr}}
+@keyframes blobA{to{transform:translate(9vw,7vh) scale(1.12)}}
+@keyframes blobB{to{transform:translate(-8vw,-6vh) scale(.94)}}
+@keyframes wordUp{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
+@keyframes marq{to{transform:translateX(-50%)}}`;
   }
-  return `<div class="tpl-preview fam-${fam}" style="${vars}" role="img" aria-label="Preview of the ${brand} template">${chrome}<div class="tpl-stage">${stage}</div></div>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${name} — Sample ${cat} Template | ${SITE}</title>
+<meta name="description" content="Full sample of the ${name} template — a ${cat.toLowerCase()} site generated from the free Motion Animations prompt.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="${fontUrl}" rel="stylesheet">
+<style>${baseCss}${extraCss}</style>
+</head>
+<body class="fam-${fam}">
+${nav}
+${main}
+<footer><b>${name}</b><span>Full sample template · ${cat} · generated by the ${SITE} prompt</span><span>© 2026 ${slug}.motionanimations.app</span></footer>
+<script>${baseJs}${extraJs}</script>
+</body>
+</html>`;
 }
 
 function designPage(d, related) {
@@ -603,7 +1180,7 @@ function designPage(d, related) {
 <div class="wrap">
   <nav class="crumbs"><a href="/">All designs</a><span class="sep">/</span><a href="/?cat=${encodeURIComponent(d.category)}">${esc(d.category)}</a><span class="sep">/</span><span>${esc(d.name)}</span></nav>
   <section class="detail-hero">
-    <div class="art">${previewMock(d)}</div>
+    <div class="art">${previewFrame(d)}</div>
     <div>
       <span class="badge">Free forever</span>
       <h1 style="margin-top:14px">${esc(d.name)}</h1>
@@ -1060,6 +1637,7 @@ function relatedOf(d) {
 }
 for (const d of designs) {
   write(`design/${d.slug}/index.html`, designPage(d, relatedOf(d)));
+  write(`design/${d.slug}/preview.html`, sampleTemplate(d));
 }
 
 writeFileSync(join(dist, ".nojekyll"), "");
@@ -1077,4 +1655,4 @@ const catalog = designs.map((d) => {
 mkdirSync(join(here, "..", "api"), { recursive: true });
 writeFileSync(join(here, "..", "api", "catalog.json"), JSON.stringify(catalog));
 
-console.log(`Built ${designs.length} design pages + 9 site pages → ${dist}`);
+console.log(`Built ${designs.length} design pages + ${designs.length} full sample previews + 9 site pages → ${dist}`);

@@ -83,6 +83,24 @@
       return;
     }
 
+    /* ---------- template preview full-screen ---------- */
+    var tFull = e.target.closest("[data-tpl-full]");
+    if (tFull) {
+      var pv = tFull.closest(".tpl-preview");
+      if (pv) {
+        pv.classList.add("is-full");
+        document.body.classList.add("tpl-locked");
+      }
+      return;
+    }
+    var tClose = e.target.closest("[data-tpl-close]");
+    if (tClose) {
+      var pv2 = tClose.closest(".tpl-preview");
+      if (pv2) pv2.classList.remove("is-full");
+      document.body.classList.remove("tpl-locked");
+      return;
+    }
+
     var bg = e.target.closest("[data-copy-css]");
     if (bg) {
       var key = bg.getAttribute("data-copy-css");
@@ -105,6 +123,16 @@
     if (burger) {
       var nav = document.querySelector(".nav-links");
       if (nav) nav.classList.toggle("open");
+    }
+  });
+
+  /* ---------- template preview: ESC exits full-screen ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var pv = document.querySelector(".tpl-preview.is-full");
+    if (pv) {
+      pv.classList.remove("is-full");
+      document.body.classList.remove("tpl-locked");
     }
   });
 
